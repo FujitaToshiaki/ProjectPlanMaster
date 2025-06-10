@@ -39,8 +39,7 @@ export default function ProjectCreate() {
       currentStage: "rfp",
       status: "active",
       priority: "medium",
-      estimatedBudget: "",
-      estimatedDuration: "",
+      budget: "",
       technologies: [],
     },
   });
@@ -262,7 +261,7 @@ export default function ProjectCreate() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
-                  name="estimatedBudget"
+                  name="budget"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>推定予算</FormLabel>
@@ -274,19 +273,10 @@ export default function ProjectCreate() {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="estimatedDuration"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>推定期間</FormLabel>
-                      <FormControl>
-                        <Input placeholder="例: 6ヶ月" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div>
+                  <label className="text-sm font-medium">推定期間</label>
+                  <Input placeholder="例: 6ヶ月" className="mt-1" />
+                </div>
               </div>
             </CardContent>
           </Card>

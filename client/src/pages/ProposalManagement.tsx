@@ -62,8 +62,7 @@ export default function ProposalManagement() {
 
   const generateMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest('POST', `/api/projects/${projectId}/proposal/generate`, {});
-      return response.json();
+      return apiRequest('POST', `/api/projects/${projectId}/proposal/generate`, {});
     },
     onSuccess: (data) => {
       toast({
