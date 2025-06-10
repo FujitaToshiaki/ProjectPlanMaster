@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FileUpload from "@/components/FileUpload";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { FileText, Upload, Download, Eye, Search, Clock, CheckCircle, AlertCircle } from "lucide-react";
+import { FileText, Upload, Download, Eye, Search, Clock, CheckCircle, AlertCircle, FileSearch } from "lucide-react";
 import { useParams, useLocation } from "wouter";
 
 export default function RFPManagement() {
@@ -195,7 +195,7 @@ export default function RFPManagement() {
                             </>
                           ) : (
                             <>
-                              <FileSearch className="h-4 w-4 mr-2" />
+                              <Search className="h-4 w-4 mr-2" />
                               再解析
                             </>
                           )}
