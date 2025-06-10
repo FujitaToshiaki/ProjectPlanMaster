@@ -161,13 +161,13 @@ export default function EstimationManagement() {
                 }
               </p>
             </div>
-            {!estimation && plan && (
+            {!estimation && (
               <Button 
-                onClick={handleGenerate}
-                disabled={generateMutation.isPending}
+                onClick={() => calculateMutation.mutate()}
+                disabled={calculateMutation.isPending}
                 className="bg-primary hover:bg-primary/90"
               >
-                {generateMutation.isPending ? (
+                {calculateMutation.isPending ? (
                   <>
                     <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
                     AI見積算出中...
