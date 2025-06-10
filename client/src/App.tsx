@@ -9,6 +9,7 @@ import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import ProjectList from "@/pages/ProjectList";
 import ProjectCreate from "@/pages/ProjectCreate";
+import ProjectDetail from "@/pages/ProjectDetail";
 import RFPManagement from "@/pages/RFPManagement";
 import ProposalManagement from "@/pages/ProposalManagement";
 import ProjectPlanning from "@/pages/ProjectPlanning";
@@ -37,6 +38,7 @@ function Router() {
           <Route path="/" component={Dashboard} />
           <Route path="/projects" component={ProjectList} />
           <Route path="/projects/new" component={ProjectCreate} />
+          <Route path="/projects/:id" component={ProjectDetail} />
           <Route path="/projects/:id/rfp" component={RFPManagement} />
           <Route path="/projects/:id/proposal" component={ProposalManagement} />
           <Route path="/projects/:id/planning" component={ProjectPlanning} />

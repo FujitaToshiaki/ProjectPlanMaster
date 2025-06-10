@@ -125,7 +125,11 @@ export default function ProjectTable({ projects, isLoading, showActions = false 
             const progress = project.progress || Math.floor(Math.random() * 100);
             
             return (
-              <TableRow key={project.id} className="hover:bg-muted/50">
+              <TableRow 
+                key={project.id} 
+                className="hover:bg-muted/50 cursor-pointer" 
+                onClick={() => navigate(`/projects/${project.id}`)}
+              >
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <div className="h-10 w-10 bg-blue-100 rounded-lg flex items-center justify-center">
