@@ -89,6 +89,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
+      // Validate project exists
+      const project = await storage.getProject(req.params.id);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      // Check if RFP already exists for this project
+      const existingRFP = await storage.getProjectRFP(req.params.id);
+      if (existingRFP) {
+        // Update existing RFP instead of creating new one
+        const updateData = {
+          fileName: `${Date.now()}-${req.file.originalname}`,
+          originalName: req.file.originalname,
+          fileSize: req.file.size,
+          mimeType: req.file.mimetype,
+          analysisStatus: "pending" as const,
+          content: null,
+          extractedData: null,
+        };
+        
+        const updatedRFP = await storage.updateRFP(existingRFP.id, updateData);
+        
+        // Start RFP analysis in background
+        analyzeRFP(req.file.buffer, updatedRFP.id).catch(console.error);
+        
+        return res.json(updatedRFP);
+      }
+
       const rfpData = {
         projectId: req.params.id,
         fileName: `${Date.now()}-${req.file.originalname}`,
@@ -106,7 +134,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(rfp);
     } catch (error) {
       console.error("Error uploading RFP:", error);
-      res.status(500).json({ message: "Failed to upload RFP" });
+      const errorMessage = error instanceof Error ? error.message : "Failed to upload RFP";
+      res.status(400).json({ 
+        message: errorMessage,
+        details: error instanceof Error ? error.stack : String(error)
+      });
     }
   });
 
