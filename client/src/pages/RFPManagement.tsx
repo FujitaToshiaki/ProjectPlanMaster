@@ -70,6 +70,36 @@ export default function RFPManagement() {
     uploadMutation.mutate(file);
   };
 
+  const analyzeMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch(`/api/projects/${projectId}/rfp/analyze`, {
+        method: 'POST',
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Analysis failed');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "解析開始",
+        description: "RFPの解析を開始しました。",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/rfp`] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "解析エラー",
+        description: error.message || "解析の開始に失敗しました",
+        variant: "destructive",
+      });
+    },
+  });
+
   const getAnalysisStatusBadge = (status: string) => {
     switch (status) {
       case 'completed':
@@ -151,6 +181,26 @@ export default function RFPManagement() {
                     </div>
                     <div className="flex items-center gap-2">
                       {getAnalysisStatusBadge(rfp.analysisStatus)}
+                      {(rfp.analysisStatus === 'failed' || rfp.analysisStatus === 'pending') && (
+                        <Button 
+                          variant="default" 
+                          size="sm" 
+                          onClick={() => analyzeMutation.mutate()}
+                          disabled={analyzeMutation.isPending}
+                        >
+                          {analyzeMutation.isPending ? (
+                            <>
+                              <Clock className="h-4 w-4 mr-2 animate-spin" />
+                              解析中
+                            </>
+                          ) : (
+                            <>
+                              <FileSearch className="h-4 w-4 mr-2" />
+                              再解析
+                            </>
+                          )}
+                        </Button>
+                      )}
                       <Button variant="outline" size="sm">
                         <Download className="h-4 w-4 mr-2" />
                         ダウンロード

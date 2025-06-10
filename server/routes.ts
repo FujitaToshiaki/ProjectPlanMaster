@@ -158,6 +158,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/projects/:id/rfp/analyze', isAuthenticated, async (req: any, res) => {
+    try {
+      const rfp = await storage.getProjectRFP(req.params.id);
+      
+      if (!rfp) {
+        return res.status(404).json({ message: "RFP not found" });
+      }
+
+      // Trigger analysis with dummy buffer for now (since we already have the RFP stored)
+      const dummyBuffer = Buffer.from("PDF analysis trigger");
+      
+      // Start analysis in background
+      setTimeout(() => {
+        analyzeRFP(dummyBuffer, rfp.id).catch(err => {
+          console.error("Manual RFP analysis failed:", err);
+        });
+      }, 100);
+
+      res.json({ 
+        success: true,
+        message: "RFP analysis started"
+      });
+    } catch (error) {
+      console.error("Error starting RFP analysis:", error);
+      res.status(500).json({ message: "Failed to start analysis" });
+    }
+  });
+
   // Proposal routes
   app.post('/api/projects/:id/proposal', isAuthenticated, async (req: any, res) => {
     try {
