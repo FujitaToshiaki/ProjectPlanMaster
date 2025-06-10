@@ -1,0 +1,299 @@
+import OpenAI from "openai";
+import { storage } from "./storage";
+import type { Project, RFP, Proposal, ProjectPlan, Estimation, Requirement } from "@shared/schema";
+
+// the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+const openai = new OpenAI({ 
+  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || ""
+});
+
+export async function analyzeRFP(fileBuffer: Buffer, rfpId: string): Promise<void> {
+  try {
+    const content = fileBuffer.toString('utf8');
+    
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert RFP analyzer. Extract key information from RFP documents and provide structured analysis in JSON format."
+        },
+        {
+          role: "user",
+          content: `Analyze this RFP document and extract the following information in JSON format:
+          {
+            "client": "string",
+            "systemType": "string", 
+            "scale": "string",
+            "budget": "string",
+            "duration": "string",
+            "deadline": "string",
+            "technologies": ["array of strings"],
+            "requirements": ["array of key requirements"],
+            "risks": ["array of potential risks"]
+          }
+          
+          RFP Content:
+          ${content.substring(0, 10000)}`
+        }
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    const extractedData = JSON.parse(response.choices[0].message.content || "{}");
+    
+    await storage.updateRFP(rfpId, {
+      content: content.substring(0, 50000),
+      extractedData,
+      analysisStatus: "completed"
+    });
+  } catch (error) {
+    console.error("Error analyzing RFP:", error);
+    await storage.updateRFP(rfpId, {
+      analysisStatus: "failed"
+    });
+    throw error;
+  }
+}
+
+export async function generateProposal(project: Project, rfp: RFP): Promise<Partial<Proposal>> {
+  try {
+    const extractedData = rfp.extractedData as any;
+    
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert proposal strategist for enterprise system projects. Generate comprehensive proposal strategies based on RFP analysis."
+        },
+        {
+          role: "user",
+          content: `Based on the RFP analysis, generate a proposal strategy in JSON format:
+          {
+            "strategy": "Overall proposal strategy (2-3 paragraphs)",
+            "technicalApproach": "Technical approach and architecture (detailed explanation)",
+            "architectureDesign": "System architecture design overview",
+            "competitiveAnalysis": "Competitive advantages and differentiation points"
+          }
+          
+          Project: ${project.name}
+          Client: ${project.clientName}
+          RFP Data: ${JSON.stringify(extractedData)}`
+        }
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    return JSON.parse(response.choices[0].message.content || "{}");
+  } catch (error) {
+    console.error("Error generating proposal:", error);
+    throw new Error("提案策定の生成に失敗しました");
+  }
+}
+
+export async function generateProjectPlan(project: Project, proposal: Proposal): Promise<Partial<ProjectPlan>> {
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert project manager specializing in enterprise system development. Generate detailed project plans with WBS, milestones, and resource planning."
+        },
+        {
+          role: "user",
+          content: `Generate a comprehensive project plan in JSON format:
+          {
+            "wbs": {
+              "phases": [
+                {
+                  "name": "phase name",
+                  "duration": "weeks",
+                  "tasks": ["task1", "task2"],
+                  "deliverables": ["deliverable1"]
+                }
+              ]
+            },
+            "milestones": [
+              {
+                "name": "milestone name",
+                "date": "YYYY-MM-DD",
+                "description": "milestone description"
+              }
+            ],
+            "resourcePlan": {
+              "roles": [
+                {
+                  "role": "role name",
+                  "count": 2,
+                  "skills": ["skill1", "skill2"]
+                }
+              ],
+              "totalEffort": "person-months"
+            },
+            "riskAnalysis": [
+              {
+                "risk": "risk description",
+                "probability": "High/Medium/Low",
+                "impact": "High/Medium/Low",
+                "mitigation": "mitigation strategy"
+              }
+            ],
+            "schedule": {
+              "startDate": "YYYY-MM-DD",
+              "endDate": "YYYY-MM-DD",
+              "totalDuration": "months"
+            }
+          }
+          
+          Project: ${project.name}
+          Technical Approach: ${proposal.technicalApproach}`
+        }
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    return JSON.parse(response.choices[0].message.content || "{}");
+  } catch (error) {
+    console.error("Error generating project plan:", error);
+    throw new Error("プロジェクト計画の生成に失敗しました");
+  }
+}
+
+export async function generateEstimation(project: Project, plan: ProjectPlan): Promise<Partial<Estimation>> {
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert cost estimator for enterprise system projects. Generate detailed cost breakdowns based on project plans."
+        },
+        {
+          role: "user",
+          content: `Generate a detailed cost estimation in JSON format:
+          {
+            "totalCost": "total cost in JPY",
+            "laborCost": "labor cost in JPY", 
+            "materialCost": "material/license cost in JPY",
+            "breakdown": {
+              "development": "development cost",
+              "testing": "testing cost",
+              "deployment": "deployment cost",
+              "projectManagement": "PM cost",
+              "licenses": "software licenses",
+              "infrastructure": "infrastructure cost"
+            },
+            "assumptions": "Key assumptions for the estimation",
+            "risks": [
+              {
+                "factor": "risk factor",
+                "impact": "cost impact",
+                "probability": "High/Medium/Low"
+              }
+            ]
+          }
+          
+          Project: ${project.name}
+          WBS: ${JSON.stringify(plan.wbs)}
+          Resource Plan: ${JSON.stringify(plan.resourcePlan)}`
+        }
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    return JSON.parse(response.choices[0].message.content || "{}");
+  } catch (error) {
+    console.error("Error generating estimation:", error);
+    throw new Error("見積もりの生成に失敗しました");
+  }
+}
+
+export async function generateRequirements(project: Project, estimation: Estimation): Promise<Partial<Requirement>> {
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert business analyst specializing in requirements definition for enterprise systems. Generate comprehensive requirements documentation."
+        },
+        {
+          role: "user",
+          content: `Generate detailed requirements definition in JSON format:
+          {
+            "functionalRequirements": [
+              {
+                "id": "FR001",
+                "category": "category name",
+                "requirement": "requirement description",
+                "priority": "High/Medium/Low",
+                "acceptanceCriteria": ["criteria1", "criteria2"]
+              }
+            ],
+            "nonFunctionalRequirements": [
+              {
+                "id": "NFR001", 
+                "category": "Performance/Security/Usability/etc",
+                "requirement": "requirement description",
+                "metric": "measurable metric",
+                "target": "target value"
+              }
+            ],
+            "businessRequirements": [
+              {
+                "id": "BR001",
+                "objective": "business objective",
+                "description": "detailed description",
+                "successCriteria": ["criteria1", "criteria2"]
+              }
+            ],
+            "traceabilityMatrix": [
+              {
+                "requirementId": "FR001",
+                "businessObjective": "objective",
+                "testCase": "test case reference"
+              }
+            ]
+          }
+          
+          Project: ${project.name}
+          Scope: ${JSON.stringify(estimation.breakdown)}`
+        }
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    return JSON.parse(response.choices[0].message.content || "{}");
+  } catch (error) {
+    console.error("Error generating requirements:", error);
+    throw new Error("要件定義の生成に失敗しました");
+  }
+}
+
+export async function generateDocument(documentType: string, projectData: any): Promise<string> {
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: `You are an expert technical writer specializing in ${documentType} documentation for enterprise projects.`
+        },
+        {
+          role: "user",
+          content: `Generate a comprehensive ${documentType} document based on the following project data:
+          ${JSON.stringify(projectData)}
+          
+          Please provide a well-structured document with appropriate sections, headers, and detailed content.`
+        }
+      ],
+    });
+
+    return response.choices[0].message.content || "";
+  } catch (error) {
+    console.error("Error generating document:", error);
+    throw new Error(`${documentType}の生成に失敗しました`);
+  }
+}

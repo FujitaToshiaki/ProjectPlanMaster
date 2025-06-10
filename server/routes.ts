@@ -1,0 +1,405 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { generateDocument, analyzeRFP, generateProposal, generateProjectPlan, generateEstimation, generateRequirements } from "./openai";
+import multer from "multer";
+import { insertProjectSchema, insertRFPSchema, insertProposalSchema, insertProjectPlanSchema, insertEstimationSchema, insertRequirementSchema, insertChatMessageSchema } from "@shared/schema";
+import { z } from "zod";
+
+// Configure multer for file uploads
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 100 * 1024 * 1024, // 100MB limit
+  },
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Project routes
+  app.get('/api/projects', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const projects = await storage.getUserProjects(userId);
+      res.json(projects);
+    } catch (error) {
+      console.error("Error fetching projects:", error);
+      res.status(500).json({ message: "Failed to fetch projects" });
+    }
+  });
+
+  app.post('/api/projects', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const projectData = insertProjectSchema.parse({
+        ...req.body,
+        ownerId: userId,
+      });
+      const project = await storage.createProject(projectData);
+      res.json(project);
+    } catch (error) {
+      console.error("Error creating project:", error);
+      res.status(500).json({ message: "Failed to create project" });
+    }
+  });
+
+  app.get('/api/projects/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const project = await storage.getProject(req.params.id);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      res.json(project);
+    } catch (error) {
+      console.error("Error fetching project:", error);
+      res.status(500).json({ message: "Failed to fetch project" });
+    }
+  });
+
+  app.put('/api/projects/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const projectData = insertProjectSchema.partial().parse(req.body);
+      const project = await storage.updateProject(req.params.id, projectData);
+      res.json(project);
+    } catch (error) {
+      console.error("Error updating project:", error);
+      res.status(500).json({ message: "Failed to update project" });
+    }
+  });
+
+  // RFP routes
+  app.post('/api/projects/:id/rfp', isAuthenticated, upload.single('file'), async (req: any, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const rfpData = {
+        projectId: req.params.id,
+        fileName: `${Date.now()}-${req.file.originalname}`,
+        originalName: req.file.originalname,
+        fileSize: req.file.size,
+        mimeType: req.file.mimetype,
+        analysisStatus: "pending" as const,
+      };
+
+      const rfp = await storage.createRFP(rfpData);
+      
+      // Start RFP analysis in background
+      analyzeRFP(req.file.buffer, rfp.id).catch(console.error);
+
+      res.json(rfp);
+    } catch (error) {
+      console.error("Error uploading RFP:", error);
+      res.status(500).json({ message: "Failed to upload RFP" });
+    }
+  });
+
+  app.get('/api/projects/:id/rfp', isAuthenticated, async (req: any, res) => {
+    try {
+      const rfp = await storage.getProjectRFP(req.params.id);
+      res.json(rfp);
+    } catch (error) {
+      console.error("Error fetching RFP:", error);
+      res.status(500).json({ message: "Failed to fetch RFP" });
+    }
+  });
+
+  // Proposal routes
+  app.post('/api/projects/:id/proposal', isAuthenticated, async (req: any, res) => {
+    try {
+      const proposalData = insertProposalSchema.parse({
+        ...req.body,
+        projectId: req.params.id,
+      });
+      const proposal = await storage.createProposal(proposalData);
+      res.json(proposal);
+    } catch (error) {
+      console.error("Error creating proposal:", error);
+      res.status(500).json({ message: "Failed to create proposal" });
+    }
+  });
+
+  app.get('/api/projects/:id/proposal', isAuthenticated, async (req: any, res) => {
+    try {
+      const proposal = await storage.getProjectProposal(req.params.id);
+      res.json(proposal);
+    } catch (error) {
+      console.error("Error fetching proposal:", error);
+      res.status(500).json({ message: "Failed to fetch proposal" });
+    }
+  });
+
+  app.post('/api/projects/:id/proposal/generate', isAuthenticated, async (req: any, res) => {
+    try {
+      const project = await storage.getProject(req.params.id);
+      const rfp = await storage.getProjectRFP(req.params.id);
+      
+      if (!project || !rfp) {
+        return res.status(404).json({ message: "Project or RFP not found" });
+      }
+
+      const proposal = await generateProposal(project, rfp);
+      const savedProposal = await storage.createProposal({
+        projectId: req.params.id,
+        ...proposal,
+      });
+
+      res.json(savedProposal);
+    } catch (error) {
+      console.error("Error generating proposal:", error);
+      res.status(500).json({ message: "Failed to generate proposal" });
+    }
+  });
+
+  // Project plan routes
+  app.post('/api/projects/:id/plan', isAuthenticated, async (req: any, res) => {
+    try {
+      const planData = insertProjectPlanSchema.parse({
+        ...req.body,
+        projectId: req.params.id,
+      });
+      const plan = await storage.createProjectPlan(planData);
+      res.json(plan);
+    } catch (error) {
+      console.error("Error creating project plan:", error);
+      res.status(500).json({ message: "Failed to create project plan" });
+    }
+  });
+
+  app.get('/api/projects/:id/plan', isAuthenticated, async (req: any, res) => {
+    try {
+      const plan = await storage.getProjectPlan(req.params.id);
+      res.json(plan);
+    } catch (error) {
+      console.error("Error fetching project plan:", error);
+      res.status(500).json({ message: "Failed to fetch project plan" });
+    }
+  });
+
+  app.post('/api/projects/:id/plan/generate', isAuthenticated, async (req: any, res) => {
+    try {
+      const project = await storage.getProject(req.params.id);
+      const proposal = await storage.getProjectProposal(req.params.id);
+      
+      if (!project || !proposal) {
+        return res.status(404).json({ message: "Project or proposal not found" });
+      }
+
+      const plan = await generateProjectPlan(project, proposal);
+      const savedPlan = await storage.createProjectPlan({
+        projectId: req.params.id,
+        ...plan,
+      });
+
+      res.json(savedPlan);
+    } catch (error) {
+      console.error("Error generating project plan:", error);
+      res.status(500).json({ message: "Failed to generate project plan" });
+    }
+  });
+
+  // Estimation routes
+  app.post('/api/projects/:id/estimation', isAuthenticated, async (req: any, res) => {
+    try {
+      const estimationData = insertEstimationSchema.parse({
+        ...req.body,
+        projectId: req.params.id,
+      });
+      const estimation = await storage.createEstimation(estimationData);
+      res.json(estimation);
+    } catch (error) {
+      console.error("Error creating estimation:", error);
+      res.status(500).json({ message: "Failed to create estimation" });
+    }
+  });
+
+  app.get('/api/projects/:id/estimation', isAuthenticated, async (req: any, res) => {
+    try {
+      const estimation = await storage.getProjectEstimation(req.params.id);
+      res.json(estimation);
+    } catch (error) {
+      console.error("Error fetching estimation:", error);
+      res.status(500).json({ message: "Failed to fetch estimation" });
+    }
+  });
+
+  app.post('/api/projects/:id/estimation/generate', isAuthenticated, async (req: any, res) => {
+    try {
+      const project = await storage.getProject(req.params.id);
+      const plan = await storage.getProjectPlan(req.params.id);
+      
+      if (!project || !plan) {
+        return res.status(404).json({ message: "Project or plan not found" });
+      }
+
+      const estimation = await generateEstimation(project, plan);
+      const savedEstimation = await storage.createEstimation({
+        projectId: req.params.id,
+        ...estimation,
+      });
+
+      res.json(savedEstimation);
+    } catch (error) {
+      console.error("Error generating estimation:", error);
+      res.status(500).json({ message: "Failed to generate estimation" });
+    }
+  });
+
+  // Requirements routes
+  app.post('/api/projects/:id/requirements', isAuthenticated, async (req: any, res) => {
+    try {
+      const requirementData = insertRequirementSchema.parse({
+        ...req.body,
+        projectId: req.params.id,
+      });
+      const requirement = await storage.createRequirement(requirementData);
+      res.json(requirement);
+    } catch (error) {
+      console.error("Error creating requirements:", error);
+      res.status(500).json({ message: "Failed to create requirements" });
+    }
+  });
+
+  app.get('/api/projects/:id/requirements', isAuthenticated, async (req: any, res) => {
+    try {
+      const requirements = await storage.getProjectRequirements(req.params.id);
+      res.json(requirements);
+    } catch (error) {
+      console.error("Error fetching requirements:", error);
+      res.status(500).json({ message: "Failed to fetch requirements" });
+    }
+  });
+
+  app.post('/api/projects/:id/requirements/generate', isAuthenticated, async (req: any, res) => {
+    try {
+      const project = await storage.getProject(req.params.id);
+      const estimation = await storage.getProjectEstimation(req.params.id);
+      
+      if (!project || !estimation) {
+        return res.status(404).json({ message: "Project or estimation not found" });
+      }
+
+      const requirements = await generateRequirements(project, estimation);
+      const savedRequirements = await storage.createRequirement({
+        projectId: req.params.id,
+        ...requirements,
+      });
+
+      res.json(savedRequirements);
+    } catch (error) {
+      console.error("Error generating requirements:", error);
+      res.status(500).json({ message: "Failed to generate requirements" });
+    }
+  });
+
+  // Chat routes
+  app.get('/api/projects/:id/chat/:stage', isAuthenticated, async (req: any, res) => {
+    try {
+      const messages = await storage.getChatMessages(req.params.id, req.params.stage);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching chat messages:", error);
+      res.status(500).json({ message: "Failed to fetch chat messages" });
+    }
+  });
+
+  app.post('/api/projects/:id/chat/:stage', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const messageData = insertChatMessageSchema.parse({
+        ...req.body,
+        projectId: req.params.id,
+        stage: req.params.stage,
+        userId,
+      });
+      const message = await storage.createChatMessage(messageData);
+      res.json(message);
+    } catch (error) {
+      console.error("Error creating chat message:", error);
+      res.status(500).json({ message: "Failed to create chat message" });
+    }
+  });
+
+  // Template routes
+  app.get('/api/templates', isAuthenticated, async (req: any, res) => {
+    try {
+      const templates = await storage.getTemplates();
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching templates:", error);
+      res.status(500).json({ message: "Failed to fetch templates" });
+    }
+  });
+
+  app.get('/api/templates/recommend/:projectId', isAuthenticated, async (req: any, res) => {
+    try {
+      const project = await storage.getProject(req.params.projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      
+      const recommendations = await storage.getRecommendedTemplates(project);
+      res.json(recommendations);
+    } catch (error) {
+      console.error("Error fetching template recommendations:", error);
+      res.status(500).json({ message: "Failed to fetch template recommendations" });
+    }
+  });
+
+  // Knowledge base routes
+  app.get('/api/knowledge', isAuthenticated, async (req: any, res) => {
+    try {
+      const knowledge = await storage.getKnowledge();
+      res.json(knowledge);
+    } catch (error) {
+      console.error("Error fetching knowledge:", error);
+      res.status(500).json({ message: "Failed to fetch knowledge" });
+    }
+  });
+
+  app.get('/api/knowledge/search', isAuthenticated, async (req: any, res) => {
+    try {
+      const query = req.query.q as string;
+      if (!query) {
+        return res.status(400).json({ message: "Query parameter required" });
+      }
+      
+      const results = await storage.searchKnowledge(query);
+      res.json(results);
+    } catch (error) {
+      console.error("Error searching knowledge:", error);
+      res.status(500).json({ message: "Failed to search knowledge" });
+    }
+  });
+
+  // Dashboard stats
+  app.get('/api/dashboard/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const stats = await storage.getDashboardStats(userId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching dashboard stats:", error);
+      res.status(500).json({ message: "Failed to fetch dashboard stats" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
