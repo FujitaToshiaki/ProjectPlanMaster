@@ -18,6 +18,8 @@ import RequirementsDefinition from "@/pages/RequirementsDefinition";
 import ChatRoom from "@/pages/ChatRoom";
 import GlobalRFPManagement from "@/pages/GlobalRFPManagement";
 import GlobalProposalManagement from "@/pages/GlobalProposalManagement";
+import GlobalEstimationManagement from "@/pages/GlobalEstimationManagement";
+import GlobalScheduleManagement from "@/pages/GlobalScheduleManagement";
 import Layout from "@/components/Layout";
 
 function Router() {
@@ -49,6 +51,8 @@ function Router() {
           <Route path="/projects/:id/chat/:stage" component={ChatRoom} />
           <Route path="/rfp" component={GlobalRFPManagement} />
           <Route path="/proposals" component={GlobalProposalManagement} />
+          <Route path="/estimations" component={GlobalEstimationManagement} />
+          <Route path="/schedules" component={GlobalScheduleManagement} />
         </Layout>
       )}
       <Route component={NotFound} />
