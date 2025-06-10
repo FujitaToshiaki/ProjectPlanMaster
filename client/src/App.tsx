@@ -20,6 +20,7 @@ import GlobalRFPManagement from "@/pages/GlobalRFPManagement";
 import GlobalProposalManagement from "@/pages/GlobalProposalManagement";
 import GlobalEstimationManagement from "@/pages/GlobalEstimationManagement";
 import GlobalScheduleManagement from "@/pages/GlobalScheduleManagement";
+import GlobalRequirementsManagement from "@/pages/GlobalRequirementsManagement";
 import Layout from "@/components/Layout";
 
 function Router() {
@@ -53,6 +54,7 @@ function Router() {
           <Route path="/proposals" component={GlobalProposalManagement} />
           <Route path="/estimations" component={GlobalEstimationManagement} />
           <Route path="/schedules" component={GlobalScheduleManagement} />
+          <Route path="/requirements" component={GlobalRequirementsManagement} />
         </Layout>
       )}
       <Route component={NotFound} />
