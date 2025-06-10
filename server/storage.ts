@@ -52,6 +52,7 @@ export interface IStorage {
   // Proposal operations
   createProposal(proposal: InsertProposal): Promise<Proposal>;
   getProjectProposal(projectId: string): Promise<Proposal | undefined>;
+  updateProposal(id: string, updates: Partial<InsertProposal>): Promise<Proposal>;
   
   // Project plan operations
   createProjectPlan(plan: InsertProjectPlan): Promise<ProjectPlan>;
@@ -174,6 +175,18 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(proposals)
       .where(eq(proposals.projectId, projectId));
+    return proposal;
+  }
+
+  async updateProposal(id: string, updates: Partial<InsertProposal>): Promise<Proposal> {
+    const [proposal] = await db
+      .update(proposals)
+      .set({
+        ...updates,
+        updatedAt: new Date(),
+      })
+      .where(eq(proposals.id, id))
+      .returning();
     return proposal;
   }
 

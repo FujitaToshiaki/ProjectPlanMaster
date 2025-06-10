@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { generateDocument, analyzeRFP, generateProposal, generateProjectPlan, generateEstimation, generateRequirements } from "./openai";
+import { generateDocument, analyzeRFP, generateProposal, generateProjectPlan, generateEstimation, generateRequirements, generateProposalSection } from "./openai";
 import multer from "multer";
 import { insertProjectSchema, insertRFPSchema, insertProposalSchema, insertProjectPlanSchema, insertEstimationSchema, insertRequirementSchema, insertChatMessageSchema } from "@shared/schema";
 import { z } from "zod";
@@ -338,6 +338,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating estimation:", error);
       res.status(500).json({ message: "Failed to create estimation" });
+    }
+  });
+
+  // Complete AI estimation workflow
+  app.post('/api/projects/:id/estimation/calculate', isAuthenticated, async (req: any, res) => {
+    try {
+      const project = await storage.getProject(req.params.id);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      // Step 1: Check if proposal exists, if not generate it
+      let proposal = await storage.getProjectProposal(req.params.id);
+      if (!proposal) {
+        const rfp = await storage.getProjectRFP(req.params.id);
+        if (rfp) {
+          const generatedProposal = await generateProposal(project, rfp);
+          proposal = await storage.createProposal({
+            projectId: req.params.id,
+            ...generatedProposal,
+          });
+        }
+      }
+
+      // Step 2: Check if project plan exists, if not generate it
+      let plan = await storage.getProjectPlan(req.params.id);
+      if (!plan && proposal) {
+        const generatedPlan = await generateProjectPlan(project, proposal);
+        plan = await storage.createProjectPlan({
+          projectId: req.params.id,
+          ...generatedPlan,
+        });
+      }
+
+      // Step 3: Generate estimation based on project plan
+      if (!plan) {
+        return res.status(400).json({ 
+          message: "Cannot generate estimation without project plan. Please create a proposal first." 
+        });
+      }
+
+      const estimation = await generateEstimation(project, plan);
+      const savedEstimation = await storage.createEstimation({
+        projectId: req.params.id,
+        ...estimation,
+      });
+
+      res.json({
+        estimation: savedEstimation,
+        proposal,
+        plan,
+        message: "完全な見積もり計算が完了しました"
+      });
+    } catch (error) {
+      console.error("Error in complete estimation workflow:", error);
+      res.status(500).json({ 
+        message: "見積もり計算に失敗しました",
+        error: error instanceof Error ? error.message : String(error)
+      });
     }
   });
 

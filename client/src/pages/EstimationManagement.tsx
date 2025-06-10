@@ -30,10 +30,40 @@ export default function EstimationManagement() {
     queryKey: [`/api/projects/${projectId}/plan`],
   });
 
+  // Comprehensive AI estimation calculation
+  const calculateMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest(`/api/projects/${projectId}/estimation/calculate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({})
+      });
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "AI見積計算完了",
+        description: data.message || "完全な見積もり計算が完了しました",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/estimation`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/proposal`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/plan`] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "計算エラー",
+        description: error.message || "見積計算に失敗しました",
+        variant: "destructive",
+      });
+    },
+  });
+
   const generateMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest('POST', `/api/projects/${projectId}/estimation/generate`, {});
-      return response.json();
+      return await apiRequest(`/api/projects/${projectId}/estimation/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({})
+      });
     },
     onSuccess: () => {
       toast({
