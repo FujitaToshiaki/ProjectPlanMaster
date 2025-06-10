@@ -60,10 +60,10 @@ export default function Sidebar() {
       collapsed ? "w-16" : "w-64"
     )}>
       {/* Logo */}
-      <div className="flex items-center h-16 px-4 bg-sidebar-primary">
-        <ChartGantt className="h-6 w-6 text-sidebar-primary-foreground" />
+      <div className="flex items-center h-16 px-4 bg-blue-800">
+        <ChartGantt className="h-6 w-6 text-white" />
         {!collapsed && (
-          <span className="ml-3 text-lg font-semibold text-sidebar-primary-foreground">
+          <span className="ml-3 text-lg font-semibold text-white">
             プロジェクト計画
           </span>
         )}
@@ -75,7 +75,7 @@ export default function Sidebar() {
           variant="ghost"
           size="sm"
           onClick={() => setCollapsed(!collapsed)}
-          className="text-sidebar-foreground hover:bg-sidebar-accent"
+          className="text-white hover:bg-blue-700"
         >
           {collapsed ? (
             <ChevronRight className="h-4 w-4" />
@@ -91,7 +91,7 @@ export default function Sidebar() {
           {navigation.map((section) => (
             <div key={section.name}>
               {!collapsed && (
-                <div className="px-2 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/60 mb-2">
+                <div className="px-2 text-xs font-semibold uppercase tracking-wider text-white/60 mb-2">
                   {section.name}
                 </div>
               )}
@@ -103,8 +103,8 @@ export default function Sidebar() {
                       key={item.name}
                       variant="ghost"
                       className={cn(
-                        "w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                        isActive && "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground",
+                        "w-full justify-start text-white hover:bg-blue-700 hover:text-white",
+                        isActive && "bg-blue-800 text-white hover:bg-blue-800 hover:text-white",
                         collapsed && "px-2"
                       )}
                       onClick={() => navigate(item.href)}
@@ -121,11 +121,11 @@ export default function Sidebar() {
       </ScrollArea>
 
       {/* Settings */}
-      <div className="p-2 border-t border-sidebar-border">
+      <div className="p-2 border-t border-white/20">
         <Button
           variant="ghost"
           className={cn(
-            "w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+            "w-full justify-start text-white hover:bg-blue-700 hover:text-white",
             collapsed && "px-2"
           )}
           onClick={() => navigate("/settings")}
