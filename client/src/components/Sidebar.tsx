@@ -55,14 +55,14 @@ export default function Sidebar() {
 
   return (
     <div className={cn(
-      "flex flex-col h-screen border-r border-gray-200 bg-blue-600 text-white transition-all duration-300",
+      "flex flex-col h-screen border-r border-slate-700 bg-slate-800 text-slate-100 transition-all duration-300",
       collapsed ? "w-16" : "w-64"
     )}>
       {/* Logo */}
-      <div className="flex items-center h-16 px-4 bg-blue-800">
-        <ChartGantt className="h-6 w-6 text-white" />
+      <div className="flex items-center h-16 px-4 bg-slate-900">
+        <ChartGantt className="h-6 w-6 text-slate-100" />
         {!collapsed && (
-          <span className="ml-3 text-lg font-semibold text-white">
+          <span className="ml-3 text-lg font-semibold text-slate-100">
             プロジェクト計画
           </span>
         )}
@@ -74,7 +74,7 @@ export default function Sidebar() {
           variant="ghost"
           size="sm"
           onClick={() => setCollapsed(!collapsed)}
-          className="text-white hover:bg-blue-700"
+          className="text-slate-300 hover:bg-slate-700 hover:text-slate-100"
         >
           {collapsed ? (
             <ChevronRight className="h-4 w-4" />
@@ -90,7 +90,7 @@ export default function Sidebar() {
           {navigation.map((section) => (
             <div key={section.name}>
               {!collapsed && (
-                <div className="px-2 text-xs font-semibold uppercase tracking-wider text-white/70 mb-2">
+                <div className="px-2 text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
                   {section.name}
                 </div>
               )}
@@ -102,8 +102,8 @@ export default function Sidebar() {
                       key={item.name}
                       variant="ghost"
                       className={cn(
-                        "w-full justify-start text-white hover:bg-blue-700 hover:text-white",
-                        isActive && "bg-blue-800 text-white hover:bg-blue-800 hover:text-white",
+                        "w-full justify-start text-slate-300 hover:bg-slate-700 hover:text-slate-100",
+                        isActive && "bg-slate-700 text-slate-100 hover:bg-slate-700 hover:text-slate-100",
                         collapsed && "px-2"
                       )}
                       onClick={() => navigate(item.href)}
@@ -120,11 +120,11 @@ export default function Sidebar() {
       </div>
 
       {/* Settings */}
-      <div className="p-2 border-t border-white/20">
+      <div className="p-2 border-t border-slate-700">
         <Button
           variant="ghost"
           className={cn(
-            "w-full justify-start text-white hover:bg-blue-700 hover:text-white",
+            "w-full justify-start text-slate-300 hover:bg-slate-700 hover:text-slate-100",
             collapsed && "px-2"
           )}
           onClick={() => navigate("/settings")}
