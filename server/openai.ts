@@ -9,6 +9,11 @@ const openai = new OpenAI({
 
 export async function analyzeRFP(fileBuffer: Buffer, rfpId: string): Promise<void> {
   try {
+    // Update status to processing
+    await storage.updateRFP(rfpId, {
+      analysisStatus: "processing"
+    });
+
     const content = fileBuffer.toString('utf8');
     
     const response = await openai.chat.completions.create({
@@ -16,25 +21,34 @@ export async function analyzeRFP(fileBuffer: Buffer, rfpId: string): Promise<voi
       messages: [
         {
           role: "system",
-          content: "You are an expert RFP analyzer. Extract key information from RFP documents and provide structured analysis in JSON format."
+          content: `You are an expert RFP analyzer specializing in Japanese business documents. Extract key information from RFP documents and provide structured analysis in JSON format. Be thorough and accurate in your analysis.`
         },
         {
           role: "user",
-          content: `Analyze this RFP document and extract the following information in JSON format:
+          content: `Analyze this RFP document and extract detailed information in JSON format:
           {
-            "client": "string",
-            "systemType": "string", 
-            "scale": "string",
-            "budget": "string",
-            "duration": "string",
-            "deadline": "string",
-            "technologies": ["array of strings"],
-            "requirements": ["array of key requirements"],
-            "risks": ["array of potential risks"]
+            "client": "client company name",
+            "systemType": "type of system (web, mobile, enterprise, etc.)",
+            "scale": "project scale (small/medium/large)",
+            "budget": "budget information with currency",
+            "duration": "project duration in months",
+            "deadline": "submission deadline",
+            "technologies": ["required technologies, frameworks, languages"],
+            "requirements": ["detailed functional requirements"],
+            "nonFunctionalRequirements": ["performance, security, scalability requirements"],
+            "deliverables": ["expected deliverables"],
+            "risks": ["potential project risks"],
+            "constraints": ["project constraints and limitations"],
+            "evaluation": ["evaluation criteria"],
+            "contactInfo": "contact information",
+            "industry": "client industry sector",
+            "complexity": "complexity level (1-5)",
+            "priority": "project priority level",
+            "summary": "brief project summary"
           }
           
           RFP Content:
-          ${content.substring(0, 10000)}`
+          ${content.substring(0, 15000)}`
         }
       ],
       response_format: { type: "json_object" },
@@ -42,9 +56,40 @@ export async function analyzeRFP(fileBuffer: Buffer, rfpId: string): Promise<voi
 
     const extractedData = JSON.parse(response.choices[0].message.content || "{}");
     
+    // Generate additional insights
+    const insightResponse = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are a project management consultant. Provide strategic insights based on RFP analysis."
+        },
+        {
+          role: "user",
+          content: `Based on this RFP analysis, provide strategic insights in JSON format:
+          {
+            "competitiveAdvantage": ["our potential advantages"],
+            "challenges": ["key challenges to address"],
+            "recommendedApproach": "suggested approach strategy",
+            "estimatedEffort": "effort estimation in person-months",
+            "successFactors": ["critical success factors"],
+            "proposalStrategy": "strategy for winning proposal"
+          }
+          
+          RFP Analysis: ${JSON.stringify(extractedData)}`
+        }
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    const insights = JSON.parse(insightResponse.choices[0].message.content || "{}");
+    
     await storage.updateRFP(rfpId, {
       content: content.substring(0, 50000),
-      extractedData,
+      extractedData: {
+        ...extractedData,
+        insights
+      },
       analysisStatus: "completed"
     });
   } catch (error) {

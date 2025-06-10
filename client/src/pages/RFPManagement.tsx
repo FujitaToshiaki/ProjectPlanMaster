@@ -177,56 +177,175 @@ export default function RFPManagement() {
             <CardContent>
               {rfp?.extractedData ? (
                 <div className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <h3 className="font-semibold">基本情報</h3>
-                      <div className="space-y-1 text-sm">
-                        <p><span className="font-medium">顧客:</span> {rfp.extractedData.client || '未特定'}</p>
-                        <p><span className="font-medium">システム:</span> {rfp.extractedData.systemType || '未特定'}</p>
-                        <p><span className="font-medium">規模:</span> {rfp.extractedData.scale || '未特定'}</p>
-                        <p><span className="font-medium">予算:</span> {rfp.extractedData.budget || '未特定'}</p>
-                        <p><span className="font-medium">期間:</span> {rfp.extractedData.duration || '未特定'}</p>
-                        <p><span className="font-medium">期限:</span> {rfp.extractedData.deadline || '未特定'}</p>
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="space-y-4">
+                      <h3 className="font-semibold text-lg border-b pb-2">基本情報</h3>
+                      <div className="space-y-3">
+                        <div>
+                          <span className="font-medium text-gray-600">顧客:</span>
+                          <p className="text-sm mt-1">{rfp.extractedData.client || '未特定'}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium text-gray-600">業界:</span>
+                          <p className="text-sm mt-1">{rfp.extractedData.industry || '未特定'}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium text-gray-600">システム種別:</span>
+                          <p className="text-sm mt-1">{rfp.extractedData.systemType || '未特定'}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium text-gray-600">規模:</span>
+                          <p className="text-sm mt-1">{rfp.extractedData.scale || '未特定'}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium text-gray-600">複雑度:</span>
+                          <p className="text-sm mt-1">{rfp.extractedData.complexity ? `${rfp.extractedData.complexity}/5` : '未特定'}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium text-gray-600">予算:</span>
+                          <p className="text-sm mt-1">{rfp.extractedData.budget || '未特定'}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium text-gray-600">期間:</span>
+                          <p className="text-sm mt-1">{rfp.extractedData.duration || '未特定'}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium text-gray-600">提出期限:</span>
+                          <p className="text-sm mt-1">{rfp.extractedData.deadline || '未特定'}</p>
+                        </div>
                       </div>
                     </div>
                     
-                    <div className="space-y-2">
-                      <h3 className="font-semibold">技術要件</h3>
-                      <div className="space-y-1 text-sm">
-                        {rfp.extractedData.technologies?.map((tech: string, index: number) => (
-                          <Badge key={index} variant="outline" className="mr-1 mb-1">
-                            {tech}
-                          </Badge>
-                        )) || <p className="text-muted-foreground">技術要件が特定されていません</p>}
+                    <div className="space-y-4">
+                      <h3 className="font-semibold text-lg border-b pb-2">技術・要件</h3>
+                      <div className="space-y-3">
+                        <div>
+                          <span className="font-medium text-gray-600">技術要件:</span>
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {rfp.extractedData.technologies?.map((tech: string, index: number) => (
+                              <Badge key={index} variant="outline" className="text-xs">
+                                {tech}
+                              </Badge>
+                            )) || <p className="text-muted-foreground text-sm">技術要件が特定されていません</p>}
+                          </div>
+                        </div>
+                        <div>
+                          <span className="font-medium text-gray-600">成果物:</span>
+                          <div className="mt-1 space-y-1">
+                            {rfp.extractedData.deliverables?.map((item: string, index: number) => (
+                              <p key={index} className="text-sm flex items-start gap-2">
+                                <span className="w-1.5 h-1.5 bg-blue-600 rounded-full mt-2 flex-shrink-0"></span>
+                                {item}
+                              </p>
+                            )) || <p className="text-muted-foreground text-sm">成果物情報なし</p>}
+                          </div>
+                        </div>
+                        <div>
+                          <span className="font-medium text-gray-600">評価基準:</span>
+                          <div className="mt-1 space-y-1">
+                            {rfp.extractedData.evaluation?.map((item: string, index: number) => (
+                              <p key={index} className="text-sm flex items-start gap-2">
+                                <span className="w-1.5 h-1.5 bg-green-600 rounded-full mt-2 flex-shrink-0"></span>
+                                {item}
+                              </p>
+                            )) || <p className="text-muted-foreground text-sm">評価基準情報なし</p>}
+                          </div>
+                        </div>
                       </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      <h3 className="font-semibold text-lg border-b pb-2">戦略的洞察</h3>
+                      {rfp.extractedData.insights ? (
+                        <div className="space-y-3">
+                          <div>
+                            <span className="font-medium text-gray-600">推定工数:</span>
+                            <p className="text-sm mt-1">{rfp.extractedData.insights.estimatedEffort || '未算定'}</p>
+                          </div>
+                          <div>
+                            <span className="font-medium text-gray-600">推奨アプローチ:</span>
+                            <p className="text-sm mt-1">{rfp.extractedData.insights.recommendedApproach || '未定義'}</p>
+                          </div>
+                          <div>
+                            <span className="font-medium text-gray-600">競合優位性:</span>
+                            <div className="mt-1 space-y-1">
+                              {rfp.extractedData.insights.competitiveAdvantage?.map((item: string, index: number) => (
+                                <p key={index} className="text-sm flex items-start gap-2">
+                                  <span className="w-1.5 h-1.5 bg-purple-600 rounded-full mt-2 flex-shrink-0"></span>
+                                  {item}
+                                </p>
+                              )) || <p className="text-muted-foreground text-sm">優位性分析なし</p>}
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-muted-foreground text-sm">戦略的洞察を生成中...</p>
+                      )}
                     </div>
                   </div>
 
-                  {rfp.extractedData.requirements && (
-                    <div className="space-y-2">
-                      <h3 className="font-semibold">主要要件</h3>
-                      <ul className="space-y-1 text-sm">
-                        {rfp.extractedData.requirements.map((req: string, index: number) => (
-                          <li key={index} className="flex items-start gap-2">
-                            <span className="w-2 h-2 bg-blue-600 rounded-full mt-2 flex-shrink-0"></span>
-                            {req}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                    {rfp.extractedData.requirements && (
+                      <div className="space-y-3">
+                        <h3 className="font-semibold text-lg border-b pb-2">機能要件</h3>
+                        <ul className="space-y-2">
+                          {rfp.extractedData.requirements.map((req: string, index: number) => (
+                            <li key={index} className="flex items-start gap-2 text-sm">
+                              <span className="w-2 h-2 bg-blue-600 rounded-full mt-2 flex-shrink-0"></span>
+                              {req}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
 
-                  {rfp.extractedData.risks && (
-                    <div className="space-y-2">
-                      <h3 className="font-semibold">リスク要因</h3>
-                      <ul className="space-y-1 text-sm">
-                        {rfp.extractedData.risks.map((risk: string, index: number) => (
-                          <li key={index} className="flex items-start gap-2">
-                            <AlertCircle className="h-4 w-4 text-yellow-600 mt-0.5 flex-shrink-0" />
-                            {risk}
-                          </li>
-                        ))}
-                      </ul>
+                    {rfp.extractedData.nonFunctionalRequirements && (
+                      <div className="space-y-3">
+                        <h3 className="font-semibold text-lg border-b pb-2">非機能要件</h3>
+                        <ul className="space-y-2">
+                          {rfp.extractedData.nonFunctionalRequirements.map((req: string, index: number) => (
+                            <li key={index} className="flex items-start gap-2 text-sm">
+                              <span className="w-2 h-2 bg-green-600 rounded-full mt-2 flex-shrink-0"></span>
+                              {req}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {rfp.extractedData.risks && (
+                      <div className="space-y-3">
+                        <h3 className="font-semibold text-lg border-b pb-2">リスク要因</h3>
+                        <ul className="space-y-2">
+                          {rfp.extractedData.risks.map((risk: string, index: number) => (
+                            <li key={index} className="flex items-start gap-2 text-sm">
+                              <AlertCircle className="h-4 w-4 text-yellow-600 mt-0.5 flex-shrink-0" />
+                              {risk}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {rfp.extractedData.constraints && (
+                      <div className="space-y-3">
+                        <h3 className="font-semibold text-lg border-b pb-2">制約事項</h3>
+                        <ul className="space-y-2">
+                          {rfp.extractedData.constraints.map((constraint: string, index: number) => (
+                            <li key={index} className="flex items-start gap-2 text-sm">
+                              <span className="w-2 h-2 bg-red-600 rounded-full mt-2 flex-shrink-0"></span>
+                              {constraint}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+
+                  {rfp.extractedData.summary && (
+                    <div className="mt-6 p-4 bg-gray-50 rounded-lg">
+                      <h3 className="font-semibold text-lg mb-2">プロジェクト概要</h3>
+                      <p className="text-sm text-gray-700">{rfp.extractedData.summary}</p>
                     </div>
                   )}
                 </div>
