@@ -82,71 +82,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // RFP routes
+  // RFP routes - Completely rewritten for reliability
   app.post('/api/projects/:id/rfp', isAuthenticated, upload.single('file'), async (req: any, res) => {
     try {
+      console.log("RFP upload started for project:", req.params.id);
+      console.log("File received:", req.file ? "Yes" : "No");
+      
       if (!req.file) {
-        return res.status(400).json({ message: "No file uploaded" });
+        console.error("No file in request");
+        return res.status(400).json({ message: "ファイルがアップロードされていません" });
       }
 
-      // Validate project exists
-      const project = await storage.getProject(req.params.id);
-      if (!project) {
-        return res.status(404).json({ message: "Project not found" });
-      }
+      console.log("File details:", {
+        originalname: req.file.originalname,
+        size: req.file.size,
+        mimetype: req.file.mimetype
+      });
 
-      // Check if RFP already exists for this project
-      const existingRFP = await storage.getProjectRFP(req.params.id);
-      if (existingRFP) {
-        // Update existing RFP instead of creating new one
-        const updateData = {
-          fileName: `${Date.now()}-${req.file.originalname}`,
-          originalName: req.file.originalname,
-          fileSize: req.file.size,
-          mimeType: req.file.mimetype,
-          analysisStatus: "pending" as const,
-          content: null,
-          extractedData: null,
-        };
-        
-        const updatedRFP = await storage.updateRFP(existingRFP.id, updateData);
-        
-        // Start RFP analysis in background
-        analyzeRFP(req.file.buffer, updatedRFP.id).catch(console.error);
-        
-        return res.json(updatedRFP);
-      }
-
-      const rfpData = {
+      // Simple data object without complex validation
+      const simpleRFPData = {
         projectId: req.params.id,
-        fileName: `${Date.now()}-${req.file.originalname}`,
+        fileName: `rfp_${Date.now()}_${req.file.originalname}`,
         originalName: req.file.originalname,
         fileSize: req.file.size,
-        mimeType: req.file.mimetype,
-        analysisStatus: "pending" as const,
+        mimeType: req.file.mimetype || 'application/octet-stream',
+        analysisStatus: 'pending'
       };
 
-      const rfp = await storage.createRFP(rfpData);
-      
-      // Start RFP analysis in background
-      analyzeRFP(req.file.buffer, rfp.id).catch(console.error);
+      console.log("Creating RFP with data:", simpleRFPData);
 
-      res.json(rfp);
-    } catch (error) {
-      console.error("Error uploading RFP:", error);
-      console.error("RFP data being inserted:", JSON.stringify({
-        projectId: req.params.id,
-        fileName: req.file ? `${Date.now()}-${req.file.originalname}` : "no file",
-        originalName: req.file ? req.file.originalname : "no file",
-        fileSize: req.file ? req.file.size : 0,
-        mimeType: req.file ? req.file.mimetype : "unknown"
-      }, null, 2));
+      // Check if RFP exists and either update or create
+      const existingRFP = await storage.getProjectRFP(req.params.id);
+      let rfp;
       
-      const errorMessage = error instanceof Error ? error.message : "Failed to upload RFP";
-      res.status(400).json({ 
-        message: errorMessage,
-        details: error instanceof Error ? error.stack : String(error),
-        errorType: error?.constructor?.name || "Unknown"
+      if (existingRFP) {
+        console.log("Updating existing RFP:", existingRFP.id);
+        rfp = await storage.updateRFP(existingRFP.id, simpleRFPData);
+      } else {
+        console.log("Creating new RFP");
+        rfp = await storage.createRFP(simpleRFPData);
+      }
+
+      console.log("RFP operation successful:", rfp.id);
+
+      // Start analysis in background (non-blocking)
+      setTimeout(() => {
+        analyzeRFP(req.file.buffer, rfp.id).catch(err => {
+          console.error("Background RFP analysis failed:", err);
+        });
+      }, 100);
+
+      res.json({
+        success: true,
+        rfp: rfp,
+        message: "RFPファイルのアップロードが完了しました"
+      });
+
+    } catch (error) {
+      console.error("RFP upload failed with error:", error);
+      
+      res.status(500).json({ 
+        message: "RFPアップロードに失敗しました",
+        error: error instanceof Error ? error.message : String(error)
       });
     }
   });

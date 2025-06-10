@@ -34,12 +34,25 @@ export default function RFPManagement() {
     mutationFn: async (file: File) => {
       const formData = new FormData();
       formData.append('file', file);
-      return apiRequest('POST', `/api/projects/${projectId}/rfp`, formData);
+      
+      // Use direct fetch instead of apiRequest for file uploads
+      const response = await fetch(`/api/projects/${projectId}/rfp`, {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Upload failed');
+      }
+      
+      return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({
         title: "RFPアップロード完了",
-        description: "RFPファイルが正常にアップロードされました。解析を開始します。",
+        description: data.message || "RFPファイルが正常にアップロードされました。解析を開始します。",
       });
       queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/rfp`] });
       setActiveTab("analysis");
