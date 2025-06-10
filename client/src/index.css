@@ -207,7 +207,7 @@
 }
 
 .file-upload-zone.dragover {
-  @apply border-primary bg-primary/5;
+  @apply border-blue-500 bg-blue-50;
 }
 
 /* Chat message styles */
