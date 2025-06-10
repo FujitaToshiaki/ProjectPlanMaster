@@ -134,10 +134,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(rfp);
     } catch (error) {
       console.error("Error uploading RFP:", error);
+      console.error("RFP data being inserted:", JSON.stringify({
+        projectId: req.params.id,
+        fileName: req.file ? `${Date.now()}-${req.file.originalname}` : "no file",
+        originalName: req.file ? req.file.originalname : "no file",
+        fileSize: req.file ? req.file.size : 0,
+        mimeType: req.file ? req.file.mimetype : "unknown"
+      }, null, 2));
+      
       const errorMessage = error instanceof Error ? error.message : "Failed to upload RFP";
       res.status(400).json({ 
         message: errorMessage,
-        details: error instanceof Error ? error.stack : String(error)
+        details: error instanceof Error ? error.stack : String(error),
+        errorType: error?.constructor?.name || "Unknown"
       });
     }
   });
