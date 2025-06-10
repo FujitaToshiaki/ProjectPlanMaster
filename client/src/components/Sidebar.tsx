@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { useLocation } from "wouter";
 import { 
   ChartGantt, 
@@ -56,7 +55,7 @@ export default function Sidebar() {
 
   return (
     <div className={cn(
-      "flex flex-col border-r border-sidebar-border bg-sidebar-background text-sidebar-foreground transition-all duration-300",
+      "flex flex-col h-screen border-r border-gray-200 bg-blue-600 text-white transition-all duration-300",
       collapsed ? "w-16" : "w-64"
     )}>
       {/* Logo */}
@@ -86,12 +85,12 @@ export default function Sidebar() {
       </div>
 
       {/* Navigation */}
-      <ScrollArea className="flex-1 px-2">
-        <nav className="space-y-6">
+      <div className="flex-1 px-2 py-4 overflow-y-auto">
+        <nav className="space-y-4">
           {navigation.map((section) => (
             <div key={section.name}>
               {!collapsed && (
-                <div className="px-2 text-xs font-semibold uppercase tracking-wider text-white/60 mb-2">
+                <div className="px-2 text-xs font-semibold uppercase tracking-wider text-white/70 mb-2">
                   {section.name}
                 </div>
               )}
@@ -118,7 +117,7 @@ export default function Sidebar() {
             </div>
           ))}
         </nav>
-      </ScrollArea>
+      </div>
 
       {/* Settings */}
       <div className="p-2 border-t border-white/20">
