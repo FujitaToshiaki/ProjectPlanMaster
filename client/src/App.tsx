@@ -22,6 +22,7 @@ import GlobalEstimationManagement from "@/pages/GlobalEstimationManagement";
 import GlobalScheduleManagement from "@/pages/GlobalScheduleManagement";
 import GlobalRequirementsManagement from "@/pages/GlobalRequirementsManagement";
 import GlobalChatManagement from "@/pages/GlobalChatManagement";
+import ProposalEditor from "@/pages/ProposalEditor";
 import Layout from "@/components/Layout";
 
 function Router() {
@@ -50,6 +51,7 @@ function Router() {
           <Route path="/projects/:id/planning" component={ProjectPlanning} />
           <Route path="/projects/:id/estimation" component={EstimationManagement} />
           <Route path="/projects/:id/requirements" component={RequirementsDefinition} />
+          <Route path="/projects/:id/proposal/edit" component={ProposalEditor} />
           <Route path="/projects/:id/chat/:stage" component={ChatRoom} />
           <Route path="/rfp" component={GlobalRFPManagement} />
           <Route path="/proposals" component={GlobalProposalManagement} />

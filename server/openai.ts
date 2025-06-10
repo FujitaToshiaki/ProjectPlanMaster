@@ -234,42 +234,66 @@ export async function generateEstimation(project: Project, plan: ProjectPlan): P
       messages: [
         {
           role: "system",
-          content: "You are an expert cost estimator for enterprise system projects. Generate detailed cost breakdowns based on project plans."
+          content: "You are an expert cost estimator for enterprise system projects. Generate detailed cost breakdowns based on project plans. Always provide numeric values as plain numbers without currency symbols or formatting."
         },
         {
           role: "user",
-          content: `Generate a detailed cost estimation in JSON format:
+          content: `Generate a detailed cost estimation in JSON format with numeric values only (no currency symbols):
           {
-            "totalCost": "total cost in JPY",
-            "laborCost": "labor cost in JPY", 
-            "materialCost": "material/license cost in JPY",
+            "totalCost": 50000000,
+            "laborCost": 40000000, 
+            "materialCost": 10000000,
             "breakdown": {
-              "development": "development cost",
-              "testing": "testing cost",
-              "deployment": "deployment cost",
-              "projectManagement": "PM cost",
-              "licenses": "software licenses",
-              "infrastructure": "infrastructure cost"
+              "development": 25000000,
+              "testing": 8000000,
+              "deployment": 3000000,
+              "projectManagement": 4000000,
+              "licenses": 5000000,
+              "infrastructure": 5000000
             },
-            "assumptions": "Key assumptions for the estimation",
+            "assumptions": "Key assumptions for the estimation in Japanese",
             "risks": [
               {
-                "factor": "risk factor",
-                "impact": "cost impact",
+                "factor": "risk factor in Japanese",
+                "impact": "cost impact description in Japanese",
                 "probability": "High/Medium/Low"
               }
             ]
           }
           
           Project: ${project.name}
-          WBS: ${JSON.stringify(plan.wbs)}
-          Resource Plan: ${JSON.stringify(plan.resourcePlan)}`
+          Budget Range: ${project.budget || "未設定"}
+          WBS: ${JSON.stringify(plan.wbs || {})}
+          Resource Plan: ${JSON.stringify(plan.resourcePlan || {})}`
         }
       ],
       response_format: { type: "json_object" },
     });
 
-    return JSON.parse(response.choices[0].message.content || "{}");
+    const content = response.choices[0].message.content;
+    if (!content) {
+      throw new Error("No response content from OpenAI");
+    }
+
+    const parsed = JSON.parse(content);
+    
+    // Ensure all cost values are numeric
+    const sanitized = {
+      ...parsed,
+      totalCost: Number(parsed.totalCost) || 0,
+      laborCost: Number(parsed.laborCost) || 0,
+      materialCost: Number(parsed.materialCost) || 0,
+      breakdown: {
+        development: Number(parsed.breakdown?.development) || 0,
+        testing: Number(parsed.breakdown?.testing) || 0,
+        deployment: Number(parsed.breakdown?.deployment) || 0,
+        projectManagement: Number(parsed.breakdown?.projectManagement) || 0,
+        licenses: Number(parsed.breakdown?.licenses) || 0,
+        infrastructure: Number(parsed.breakdown?.infrastructure) || 0,
+      }
+    };
+
+    return sanitized;
   } catch (error) {
     console.error("Error generating estimation:", error);
     throw new Error("見積もりの生成に失敗しました");
@@ -335,6 +359,52 @@ export async function generateRequirements(project: Project, estimation: Estimat
   } catch (error) {
     console.error("Error generating requirements:", error);
     throw new Error("要件定義の生成に失敗しました");
+  }
+}
+
+export async function generateProposalSection(section: string, project: Project, rfp?: RFP, context?: string): Promise<string> {
+  try {
+    const sectionPrompts = {
+      strategy: "提案戦略を作成してください。クライアントの課題を理解し、競合優位性を明確にし、価値提案を具体的に示してください。",
+      technicalApproach: "技術アプローチを詳細に説明してください。使用技術、アーキテクチャ、開発手法、品質保証について具体的に記述してください。",
+      architectureDesign: "システムアーキテクチャ設計を詳細に説明してください。システム構成、技術スタック、セキュリティ、スケーラビリティについて記述してください。",
+      competitiveAnalysis: "競合分析を実施してください。競合他社との差別化ポイント、自社の強み、選ばれる理由を明確に示してください。"
+    };
+
+    const prompt = sectionPrompts[section as keyof typeof sectionPrompts] || "指定されたセクションの内容を生成してください。";
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "あなたはエンタープライズプロジェクトの提案書作成の専門家です。クライアントのニーズに基づいて、説得力のある提案内容を作成してください。"
+        },
+        {
+          role: "user",
+          content: `${prompt}
+
+プロジェクト情報:
+- プロジェクト名: ${project.name}
+- クライアント: ${project.clientName}
+- 説明: ${project.description}
+- 予算: ${project.budget || "未設定"}
+
+${rfp ? `RFP情報:
+- 分析状況: ${rfp.analysisStatus}
+- 抽出データ: ${JSON.stringify(rfp.extractedData || {}, null, 2)}` : ""}
+
+${context ? `追加コンテキスト: ${context}` : ""}
+
+日本語で専門的かつ説得力のある内容を作成してください。具体的で実践的な内容を含めてください。`
+        }
+      ],
+    });
+
+    return response.choices[0].message.content || "";
+  } catch (error) {
+    console.error("Error generating proposal section:", error);
+    throw new Error("提案書セクションの生成に失敗しました");
   }
 }
 

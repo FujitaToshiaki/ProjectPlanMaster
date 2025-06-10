@@ -171,6 +171,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Proposal section generation endpoint
+  app.post('/api/projects/:id/proposal/generate-section', isAuthenticated, async (req: any, res) => {
+    try {
+      const { section, context } = req.body;
+      const project = await storage.getProject(req.params.id);
+      const rfp = await storage.getProjectRFP(req.params.id);
+      
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      const content = await generateProposalSection(section, project, rfp, context);
+      res.json({ content });
+    } catch (error) {
+      console.error("Error generating proposal section:", error);
+      res.status(500).json({ message: "Failed to generate proposal section" });
+    }
+  });
+
+  // Update proposal endpoint
+  app.patch('/api/projects/:id/proposal', isAuthenticated, async (req: any, res) => {
+    try {
+      const existingProposal = await storage.getProjectProposal(req.params.id);
+      
+      if (existingProposal) {
+        // Update existing proposal
+        const updatedProposal = await storage.updateProposal(existingProposal.id, req.body);
+        res.json(updatedProposal);
+      } else {
+        // Create new proposal
+        const newProposal = await storage.createProposal({
+          projectId: req.params.id,
+          ...req.body,
+        });
+        res.json(newProposal);
+      }
+    } catch (error) {
+      console.error("Error updating proposal:", error);
+      res.status(500).json({ message: "Failed to update proposal" });
+    }
+  });
+
   // Document generation routes
   app.post('/api/projects/:id/documents/:documentType', isAuthenticated, async (req: any, res) => {
     try {
