@@ -110,16 +110,16 @@ export async function generateProposal(project: Project, rfp: RFP): Promise<Part
       messages: [
         {
           role: "system",
-          content: "You are an expert proposal strategist for enterprise system projects. Generate comprehensive proposal strategies based on RFP analysis."
+          content: "You are an expert proposal strategist for enterprise system projects. Always respond with valid JSON only. Generate comprehensive proposal strategies based on RFP analysis."
         },
         {
           role: "user",
-          content: `Based on the RFP analysis, generate a proposal strategy in JSON format:
+          content: `Based on the RFP analysis, generate a proposal strategy. Respond with valid JSON only in this exact format:
           {
-            "strategy": "Overall proposal strategy (2-3 paragraphs)",
-            "technicalApproach": "Technical approach and architecture (detailed explanation)",
-            "architectureDesign": "System architecture design overview",
-            "competitiveAnalysis": "Competitive advantages and differentiation points"
+            "strategy": "Overall proposal strategy (2-3 paragraphs in Japanese)",
+            "technicalApproach": "Technical approach and architecture (detailed explanation in Japanese)",
+            "architectureDesign": "System architecture design overview (in Japanese)",
+            "competitiveAnalysis": "Competitive advantages and differentiation points (in Japanese)"
           }
           
           Project: ${project.name}
@@ -128,12 +128,33 @@ export async function generateProposal(project: Project, rfp: RFP): Promise<Part
         }
       ],
       response_format: { type: "json_object" },
+      temperature: 0.7,
     });
 
-    return JSON.parse(response.choices[0].message.content || "{}");
+    const content = response.choices[0].message.content;
+    if (!content) {
+      throw new Error("No response content from OpenAI");
+    }
+
+    // Clean and validate JSON
+    const cleanedContent = content.trim();
+    console.log("OpenAI Response:", cleanedContent);
+    
+    const parsed = JSON.parse(cleanedContent);
+    
+    // Validate required fields
+    if (!parsed.strategy || !parsed.technicalApproach || !parsed.architectureDesign || !parsed.competitiveAnalysis) {
+      throw new Error("Invalid response structure from OpenAI");
+    }
+    
+    return parsed;
   } catch (error) {
     console.error("Error generating proposal:", error);
-    throw new Error("提案策定の生成に失敗しました");
+    if (error instanceof SyntaxError) {
+      throw new Error("AIレスポンスの解析に失敗しました。再試行してください。");
+    }
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    throw new Error("提案策定の生成に失敗しました: " + errorMessage);
   }
 }
 

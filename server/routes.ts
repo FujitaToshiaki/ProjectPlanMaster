@@ -163,7 +163,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(savedProposal);
     } catch (error) {
       console.error("Error generating proposal:", error);
-      res.status(500).json({ message: "Failed to generate proposal" });
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      res.status(500).json({ 
+        message: errorMessage || "Failed to generate proposal",
+        details: String(error)
+      });
+    }
+  });
+
+  // Document generation routes
+  app.post('/api/projects/:id/documents/:documentType', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id: projectId, documentType } = req.params;
+      const project = await storage.getProject(projectId);
+      
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      let content = "";
+      
+      switch (documentType) {
+        case 'proposal-summary':
+          const proposal = await storage.getProjectProposal(projectId);
+          if (!proposal) {
+            return res.status(404).json({ message: "Proposal not found" });
+          }
+          content = await generateDocument('proposal-summary', { project, proposal });
+          break;
+          
+        case 'technical-proposal':
+          const techProposal = await storage.getProjectProposal(projectId);
+          if (!techProposal) {
+            return res.status(404).json({ message: "Proposal not found" });
+          }
+          content = await generateDocument('technical-proposal', { project, proposal: techProposal });
+          break;
+          
+        case 'project-plan':
+          const plan = await storage.getProjectPlan(projectId);
+          if (!plan) {
+            return res.status(404).json({ message: "Project plan not found" });
+          }
+          content = await generateDocument('project-plan', { project, plan });
+          break;
+          
+        default:
+          return res.status(400).json({ message: "Unknown document type" });
+      }
+
+      // Save generated document
+      const documentData = {
+        projectId,
+        documentType,
+        title: `${documentType} - ${project.name}`,
+        content,
+        generatedBy: req.user.claims.sub,
+      };
+
+      res.json({ 
+        success: true, 
+        message: "Document generated successfully",
+        content,
+        documentType 
+      });
+    } catch (error) {
+      console.error(`Error generating ${req.params.documentType}:`, error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      res.status(500).json({ 
+        message: errorMessage || "Failed to generate document",
+        details: String(error)
+      });
     }
   });
 
